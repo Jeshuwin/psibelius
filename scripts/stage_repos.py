@@ -250,6 +250,9 @@ PROTEUS_GITIGNORE = BASE_GITIGNORE + """
 proteus_ui/node_modules/
 npm-debug.log*
 
+# Local validation artifacts
+proteus_ui_*.png
+
 # Keep only curated Proteus fixtures under data/proteus.
 data/*
 !data/proteus/
@@ -257,6 +260,20 @@ data/*
 !data/proteus/prba_examples/**
 !data/proteus/physical_shard_assembly/
 !data/proteus/physical_shard_assembly/**
+"""
+
+
+GITATTRIBUTES = """* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.npz binary
+*.pt binary
+*.pth binary
+*.ckpt binary
 """
 
 
@@ -329,6 +346,7 @@ def stage_psibelius(dst: Path) -> None:
         "name: psibelius\nchannels:\n  - conda-forge\ndependencies:\n  - python=3.11\n  - pip\n  - gemmi>=0.7\n  - matplotlib>=3.8\n  - numpy>=2.0\n  - pytest>=8\n  - pip:\n      - -e .\n",
     )
     write_text(dst / ".gitignore", PSIBELIUS_GITIGNORE)
+    write_text(dst / ".gitattributes", GITATTRIBUTES)
 
 
 def stage_proteus(dst: Path) -> None:
@@ -360,6 +378,7 @@ def stage_proteus(dst: Path) -> None:
         "name: proteus\nchannels:\n  - conda-forge\ndependencies:\n  - python=3.11\n  - pip\n  - gemmi>=0.7\n  - pytest>=8\n  - pip:\n      - -e .\n",
     )
     write_text(dst / ".gitignore", PROTEUS_GITIGNORE)
+    write_text(dst / ".gitattributes", GITATTRIBUTES)
 
 
 def count_files(path: Path) -> int:
