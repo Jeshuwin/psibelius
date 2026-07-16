@@ -41,6 +41,7 @@ PROTEUS_SCRIPTS = {
     "build_proteus_prba_examples.py",
     "build_proteus_ribbon_annotations.py",
     "proteus_viewer.py",
+    "test_proteus_secondary_switching.py",
 }
 
 PSIBELIUS_SCRIPT_PREFIX_EXCLUDE = ("build_proteus_", "proteus_")
@@ -260,6 +261,8 @@ data/*
 !data/proteus/prba_examples/**
 !data/proteus/physical_shard_assembly/
 !data/proteus/physical_shard_assembly/**
+!data/proteus/secondary_structure_switching/
+!data/proteus/secondary_structure_switching/**
 """
 
 
@@ -368,6 +371,7 @@ def stage_proteus(dst: Path) -> None:
     copy_tree(ROOT / "docs" / "proteus", dst / "docs" / "proteus")
     copy_tree(ROOT / "data" / "proteus" / "prba_examples", dst / "data" / "proteus" / "prba_examples")
     copy_tree(ROOT / "data" / "proteus" / "physical_shard_assembly", dst / "data" / "proteus" / "physical_shard_assembly")
+    copy_tree(ROOT / "data" / "proteus" / "secondary_structure_switching", dst / "data" / "proteus" / "secondary_structure_switching")
 
     write_text(dst / "README.md", PROTEUS_README)
     write_text(dst / "pyproject.toml", PROTEUS_PYPROJECT)
