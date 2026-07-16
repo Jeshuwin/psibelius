@@ -1,0 +1,12 @@
+name: psibelius
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - gemmi>=0.7
+  - matplotlib>=3.8
+  - numpy>=2.0
+  - pytest>=8
+  - pip:
+      - -e .
