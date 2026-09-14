@@ -28,6 +28,14 @@ Large biological data and weights are versioned as GitHub release assets rather
 than committed to Git. `config/reproducibility_manifest.json` is the machine-
 readable source of artifact URLs, versions, expected paths, and SHA-256 hashes.
 
+## Documentation
+
+The [documentation index](docs/README.md) links the clean-room install,
+architecture notes, research vision, development history, curated benchmark
+snapshots, and the shard-state representation working paper. Generated reports
+are included selectively and labeled with their provenance so exploratory
+results are not confused with current release guarantees.
+
 ## Geometry Preprocessing
 
 This workspace starts with the geometry preprocessing layer for a
@@ -88,11 +96,10 @@ python -m unittest discover -s tests
 
 ## Fold-Switcher Benchmark Analysis
 
-Clone the extant fold-switcher source data:
+Install the commit-locked extant fold-switcher source data:
 
 ```powershell
-New-Item -ItemType Directory -Force -Path .\external | Out-Null
-git clone --depth 1 https://github.com/porterll/extant_fold_switchers.git .\external\extant_fold_switchers
+python scripts/install_external_sources.py --name extant_fold_switchers
 ```
 
 Run a small smoke test, including the NCBI CF-random RfaH example:

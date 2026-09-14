@@ -1,0 +1,495 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,microtype,hyperref,xcolor,float}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!50!black,citecolor=blue!45!black}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\SE}{\mathrm{SE}}
+\newcommand{\PEG}{\mathrm{PEG}}
+\title{\textbf{Shard-State Representations for Protein Geometry and Dynamics}\\
+\large From coordinate-derived local geometry to conformational ensembles and protein language}
+\author{Jeshuwin D. Prabakaran}
+\date{September 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We propose a coordinate-derived representation in which a protein is described
+simultaneously as a local geometric trajectory, a sentence of shard tokens, a
+labeled contact graph, and an ensemble of possible states. The framework is
+designed for the common regime in which secondary-structure order is preserved
+while local geometry, packing, and conformational occupancy differ. Shard
+vectors separate backbone geometry, side-chain chemistry, contact topology,
+and state occupancy rather than forcing all structural information into a
+single RMSD-like scalar. We quantify the current atlas as a sparse observed
+subset of a finite family/subfamily state space, visualize coordinate-derived
+Ramachandran paths and grammar relations, and state precise mathematical
+boundaries for equivalence classes, graph isomorphism, and reversible
+transition claims. The proposed language layer treats shard sentences as a
+complementary protein alphabet for retrieval, state prediction, and ensemble
+generation. It does not claim a completed biological classification theorem or
+demonstrated quantum advantage.
+\end{abstract}
+
+\section{The Representation Problem}
+
+Protein structures are commonly represented by atomic coordinates in PDB or
+mmCIF files. Coordinates are indispensable, but a coordinate file alone does
+not state which transformations are irrelevant, which local configurations
+should be considered equivalent, or which distinctions must remain visible.
+The central proposal is to retain coordinates while exposing their structure at
+several resolutions: local torsion/frame geometry, discrete shard tokens,
+contacts, and state occupancy. A shard is therefore not a replacement for a
+structure. It is a coordinate-derived unit that can be compared, counted,
+sequenced, and assigned to alternative conformational states.
+
+The framing is inspired by Conway, Dietrich, and O'Brien's treatment of finite
+groups, in which enumeration follows an explicit choice of equivalence and an
+opportunity graph records allowable actions \cite{conway2008}. This paper uses
+neither group presentations nor group-number claims for proteins. It uses the
+same discipline: a protein representation must state its quotient map and must
+distinguish potential relations from realized structural relations.
+
+
+\section{Protein Objects and Shard Quotients}
+
+\begin{definition}[Resolved backbone object]
+A protein chain with $n$ resolved residues is
+\[
+ P=((a_i,x_i))_{i=1}^{n},\qquad x_i=(N_i,CA_i,C_i,O_i)\in\R^{4\times 3},
+\]
+where $a_i$ is a residue identity. Missing residues are omitted, rather than
+replaced by fabricated coordinates.
+\end{definition}
+
+\begin{definition}[Coarse shard alphabet]
+Let $b_i(P)$ be the local Ramachandran label inferred from $(\phi_i,\psi_i,a_i)$.
+The current backbone alphabet is
+\[
+ \Sigma_c=\{\alpha_R,\beta,\alpha_L,\tau,\gamma,\lambda,?\},
+\]
+standing respectively for right-handed alpha, beta-extended, left-handed alpha,
+turn bridge, glycine-flexible, loop/boundary, and unresolved states. The
+coarse shard word is $W_c(P)=(b_1,\ldots,b_n)$. A shard is a maximal run or a
+selected local motif over this word and its coordinates.
+\end{definition}
+
+The atlas additionally maps raw generator clusters into 22 broad families and
+98 subfamilies. Their Cartesian product has $22\cdot98=2156$ possible labels.
+This is a \emph{potential} state space. It must not be conflated with the
+observed state space: only 98 family/subfamily pairs and 80 grammar-graph nodes
+are currently observed in the language atlas.
+
+\begin{remark}[A numerical coincidence, not an identification]
+The integer $2156$ also appears as the 28th value of OEIS A046057: the smallest
+order of a finite group for which there are 28 nonisomorphic groups of that
+order \cite{oeisA046057}. In this work, $2156=22\cdot98$ is independently the
+capacity of a chosen family/subfamily Cartesian product. No bijection, shared
+operation, or theorem connects the two quantities. The coincidence is recorded
+as historical motivation only.
+\end{remark}
+
+\begin{definition}[Continuous local shard descriptor]
+For residue $i$, let $F_i(P)$ be the local orthonormal frame constructed from
+$N_i$, $CA_i$, and $C_i$, and let $s_i(P)$ be the mean adjacent $CA$ distance.
+For contiguous offsets $k\in\{-2,-1,1,2\}$, define
+\[
+ u_{i,k}(P)=\frac{(CA_{i+k}-CA_i)F_i(P)^\mathsf{T}}{s_i(P)}.
+\]
+The continuous backbone shard is the torsion vector
+$(\sin\phi_i,\cos\phi_i,\sin\psi_i,\cos\psi_i)$ together with the valid
+local-frame vectors $u_{i,k}(P)$.
+\end{definition}
+
+\begin{proposition}[Geometric invariance]
+The continuous local shard descriptor is invariant under any common rigid
+motion in $\SE(3)$. It is also invariant under a uniform coordinate rescaling
+when the local scale $s_i$ is rescaled with the coordinates.
+\end{proposition}
+
+\begin{proof}
+Translation cancels from $CA_{i+k}-CA_i$. Under a rotation $R$, the coordinate
+difference and the local frame both transform by $R$, leaving the expression in
+the local frame unchanged. Under scaling by $c>0$, both numerator and $s_i$
+gain the same factor $c$. The circular torsion representation is unchanged by
+all three operations. \qed
+\end{proof}
+
+\begin{remark}[Scale is a channel, not a default quotient]
+The local descriptor removes peptide-step scale only to compare intrinsic local
+shape. Global radius of gyration, chain length, and contact distances are kept
+as separate features. Proteins are not normally arbitrary rescaled copies:
+absolute dimensions and packing can affect physical function.
+\end{remark}
+
+\section{Coordinate Evidence: Ramachandran Paths and Local Shards}
+
+The shard word is not merely a secondary-structure string. At each resolved
+residue, the continuous descriptor retains local-frame geometry and circular
+torsion coordinates, while the coarse label provides an interpretable basin.
+In the 9BK5-A versus 7DKK-C comparison, the inferred secondary-structure
+token order matches exactly, yet local geometry and contact patterns remain
+distinct. The ordered Ramachandran-basin word therefore supplies a compact
+description of where local conformational classes agree or diverge along a
+chain.
+
+\section{Shard Contact Graphs and Nonisomorphism}
+
+\begin{definition}[Realized shard contact graph]
+Let $\Gamma(P)$ be a labeled graph whose vertices are shard runs. A vertex label
+contains family, subfamily, local geometry class, and optional state label. An
+edge joins nonadjacent vertices with a realized geometric contact. Edge labels
+may include distance bin, orientation class, hydrogen-bond compatibility, and
+context class.
+\end{definition}
+
+\begin{definition}[Shard-graph equivalence]
+Two proteins are shard-graph equivalent, written $P\simeq_\Gamma Q$, if there
+is a graph isomorphism $f:\Gamma(P)\to\Gamma(Q)$ preserving all declared vertex
+and edge labels. They are shard-graph nonisomorphic otherwise.
+\end{definition}
+
+\begin{remark}[Why a shard family is not yet a group]
+A shard family is presently an equivalence class of local objects under a
+clustering or signature rule. An algebraic group would additionally require a
+closed associative composition law, an identity, and inverses. PEG currently
+has directed grammar transitions and context-conditioned state shifts, which
+are better regarded as a labeled transition system, and potentially a category
+or groupoid only after reversible arrows and composition are formally defined.
+\end{remark}
+
+\begin{definition}[Context-preserving shard-state path]
+Let an object be a canonical local state
+\[
+ X=(f,s,b,c),
+\]
+where $f$ is a shard family, $s$ a subfamily, $b$ a boundary-frame class, and
+$c$ a declared context class. A context-preserving shard-state path from $X$ to
+$Y$ is a continuous local-backbone path whose endpoints lie within a declared
+canonicalization tolerance of $X$ and $Y$, and whose context label remains $c$.
+Only paths with independently supported forward and reverse observations are
+called reversible.
+\end{definition}
+
+\begin{definition}[Reversible shard-state groupoid]
+Let $\mathcal{G}_{\mathrm{rev}}$ have canonical shard states as objects and
+homotopy classes of reversible context-preserving shard-state paths as
+morphisms. Composition is path concatenation when the target of one morphism
+equals the source of the next.
+\end{definition}
+
+\begin{proposition}[Conditional groupoid theorem]
+If canonical state matching is an equivalence relation and the retained path
+set is closed under constant paths, path reversal, and concatenation, then
+$\mathcal{G}_{\mathrm{rev}}$ is a groupoid.
+\end{proposition}
+
+\begin{proof}
+For each object $X$, the constant path at $X$ is an identity morphism. Path
+concatenation is associative up to the standard reparameterization of paths,
+which is removed by taking homotopy classes. Reversing a path from $X$ to $Y$
+gives a retained path from $Y$ to $X$; concatenating either order with its
+reverse is homotopic to the appropriate constant path. Thus every morphism is
+invertible and the axioms of a groupoid hold. \qed
+\end{proof}
+
+\begin{remark}[What is biological and what is formal]
+The theorem proves the structure of a \emph{declared and validated} reversible
+path collection. It does not prove that arbitrary protein transitions are
+reversible. Ligand binding, hydrolysis, degradation, and context changes can
+be directional. Empirical work is required to decide which observed transition
+arrows belong to $\mathcal{G}_{\mathrm{rev}}$.
+\end{remark}
+
+\subsection{Operational groupoid validation protocol}
+
+The following procedure tests membership in the proposed groupoid without
+declaring a group structure by fiat.
+\begin{enumerate}
+\item Fix a context class $c$ and a local descriptor distance $d$. Cluster
+observed local conformers into canonical states using a preregistered tolerance
+$\varepsilon$.
+\item Record an arrow $g:X\to Y$ only when a forward transition is supported
+by matched experimental states, repeated simulation, or an explicitly declared
+perturbation experiment.
+\item Retain $g$ as reversible only if a reverse transition $g^{-1}:Y\to X$
+is supported under the same context rule and its endpoint returns within
+$\varepsilon$ of $X$.
+\item Test closure by concatenating compatible arrows $X\to Y\to Z$ and
+checking that the composed endpoint canonicalizes to an observed state $Z$.
+\item Test identities with no-change trajectories at each canonical state, and
+test inverse consistency through $g^{-1}\circ g\simeq\mathrm{id}_X$ and
+$g\circ g^{-1}\simeq\mathrm{id}_Y$.
+\item Associativity is inherited formally from path concatenation; the
+empirical check is that alternative segmented descriptions of the same path
+canonicalize to the same endpoint class.
+\end{enumerate}
+
+This definition is intentionally stronger than matching an H/E sequence and
+weaker than atom-by-atom identity. It gives a well-posed computational task:
+canonicalize labeled shard graphs, enumerate observed isomorphism classes, and
+test whether those classes better preserve function or state identity than
+RMSD, TM-score, or SSO alone. The current atlas has graph nodes and edges, but
+does \emph{not} yet provide a canonical graph-isomorphism enumeration. Thus,
+``nonisomorphic shard groups'' are a future graph-theoretic result, not a claim
+about the present raw generator clusters.
+
+\begin{definition}[Shard-isomorphism counting series]
+Fix a vertex and edge label alphabet $\Lambda$. For $m\geq 1$, define
+\[
+ \nu_{\Lambda}(m)=
+ \left|\left\{[\Gamma(P)]_{\simeq_\Gamma}:P\in\mathcal{D},
+ |V(\Gamma(P))|=m\right\}\right|,
+\]
+where $\mathcal{D}$ is a declared structure corpus. Thus
+$\nu_{\Lambda}(m)$ is the number of observed label-preserving nonisomorphic
+shard-contact graphs on $m$ shard vertices.
+\end{definition}
+
+\begin{proposition}[Finiteness of the observed series]
+For a finite corpus $\mathcal{D}$ and a finite label alphabet $\Lambda$,
+$\nu_{\Lambda}(m)$ is finite for every $m$ and is at most the number of corpus
+entries with $m$ shard vertices.
+\end{proposition}
+
+\begin{proof}
+Every graph counted by $\nu_{\Lambda}(m)$ is induced by at least one entry of
+the finite corpus. Quotienting a finite set by an equivalence relation cannot
+increase its cardinality. \qed
+\end{proof}
+
+The series $\nu_{\Lambda}$ is the protein-geometry analogue worth testing. It
+is not Conway's group-number function: changing the contact rule, shard
+alphabet, or label alphabet changes the series. The scientific question is
+whether a stable series emerges under reasonable coordinate-only choices and
+whether its classes carry predictive information.
+
+\section{Current Algebra Audit}
+
+An audit of the 1,083 observed
+directed grammar rules. The carrier set contains 80 tokens. Approximately
+$0.695$ of non-self transition edges have an observed reverse edge, and the
+transition graph has two strongly connected components, with the largest
+containing 79 tokens. These are graph properties, not group axioms.
+
+Most importantly, the atlas contains no total binary operation
+$\circ:S\times S\to S$. It therefore has no currently testable closure or
+associativity law, no represented identity operation, and no demonstrated
+inverse. The correct present classification is a finite directed labeled
+transition system. A future restricted groupoid test would require: (i) a
+declared set of context-preserving reversible transitions, (ii) identity
+transitions at every object, (iii) a composition rule for compatible arrows,
+and (iv) empirical verification that reverse arrows return to the same
+canonical shard state.
+
+\subsection{Reversible state-arrow audit}
+
+We applied the stricter state-level test to 4,696 observed transition rows.
+After retaining protein, canonical state-node, and context as the identity of
+an object, the corpus contains 200 finite objects and 81,668 exactly
+composable two-step paths.  It contains zero exact measured reverse arrows:
+no observed $X/c_1\to Y/c_2$ has a corresponding measured
+$Y/c_2\to X/c_1$.  Thus the current atlas supports directed transitions and
+composable paths, but it does not support an empirical reversible groupoid.
+This negative result is informative: it specifies the missing evidence rather
+than permitting token-level reciprocal grammar rules to be mistaken for
+physical inverses.
+
+\section{Atlas Quantification}
+
+The following values are derived from the current local atlas artifacts.
+Metadata/context shards broaden
+coverage but are not coordinate-derived; this distinction is essential.
+
+\begin{table}[H]
+\centering\small
+\caption{Current PEG shard atlas.}
+\input{../../data/shard_atlas_quantification/shard_atlas_quantification.tex}
+\end{table}
+
+The coverage series for the compressed raw-generator hierarchy is:
+\begin{center}
+\small
+\begin{tabular}{rrrr}
+\toprule
+Top generators & Shard coverage & Protein coverage & Basin coverage \\
+\midrule
+10 & 0.233 & 0.155 & 0.006 \\
+50 & 0.435 & 0.407 & 0.030 \\
+100 & 0.547 & 0.530 & 0.052 \\
+500 & 0.815 & 0.823 & 0.193 \\
+1000 & 0.895 & 0.914 & 0.340 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+This is evidence for compression and a finite working vocabulary, not proof
+that the atlas is complete or that its labels are biologically fundamental.
+
+\section{Shard Grammar and a Protein Language Layer}
+
+The compressed atlas supplies two coupled alphabets. A local structural token
+records a family/subfamily assignment such as $F02$-$S06$; an ordered state
+sentence records which tokens are used by a protein in a particular context.
+Adjacency, co-occurrence, and observed state shifts define grammar evidence
+between tokens. At the family level, high-recurrence families behave as
+reusable vocabulary; rarer families and cross-family edges are candidates for
+bridge or branch usage. The grammar remains descriptive: its relations are
+weighted atlas evidence, not rules inferred to be universally valid.
+
+This representation suggests a complementary protein language model. Rather
+than replacing amino-acid sequence models, a sequence-to-shard model can learn
+the conditional distribution
+\[
+ p(W,\Gamma,B\mid A,C),
+\]
+where $A$ is amino-acid sequence, $C$ is declared context, $W$ is a shard
+sentence, $\Gamma$ is a shard-contact graph, and $B$ is a distribution over
+basin/bridge/branch states. Token prediction, sentence likelihood, graph
+consistency, and occupancy calibration are then separable training objectives.
+This makes a useful scientific distinction: a model may be correct about a
+dominant local grammar while remaining uncertain about contact topology or
+state occupancy.
+
+\section{State Ensembles and Local Dynamics}
+
+Many biologically relevant changes are local: a loop, interface, helix, or
+regulatory segment may support several plausible shard sentences while the
+global fold remains recognizable. PEG represents such cases with state
+occupancy, bridge labels, and branch labels rather than demanding a binary
+``fold-switch'' decision. The current XCL1 atlas output, for example, assigns
+occupancy across multiple competing shard sentences in a given context. These
+are state-ranking hypotheses rather than measured kinetic pathways; their role
+is to identify local grammars that deserve structural, simulation, or
+experimental follow-up.
+
+\section{A Vector Representation}
+
+For a protein or state, define the structured vector
+\[
+ \mathcal{V}(P)=
+ \big[\mathcal{V}_{\mathrm{token}}\;\Vert\;
+ \mathcal{V}_{\mathrm{continuous}}\;\Vert\;
+ \mathcal{V}_{\mathrm{contact}}\;\Vert\;
+ \mathcal{V}_{\mathrm{chemistry}}\;\Vert\;
+ \mathcal{V}_{\mathrm{occupancy}}\big].
+\]
+The token component is a sparse family/subfamily or shard-word encoding. The
+continuous component contains torsion and local-frame descriptors. The contact
+component encodes the labeled graph. The chemistry component is reserved for
+side-chain centroids, rotamers, charge, volume, and interaction types. The
+occupancy component is a probability vector over modeled conformational states.
+
+This product representation prevents a common ambiguity. Two proteins can have
+the same coarse shard word but different continuous shards; they can have
+similar continuous local shards but nonisomorphic contact graphs; they can have
+similar observed structures but different state occupancies. Each distinction
+has a dedicated coordinate block and metric.
+
+\section{Motivating Separation Test}
+
+The 9BK5-A versus 7DKK comparison provides one small falsification exercise.
+For 7DKK chains C and D, the inferred secondary-structure token sequence
+matches 9BK5-A exactly,
+\[
+ E\to H\to E\to E\to H\to E.
+\]
+Nevertheless, cross-design continuous shard similarity is $0.50$--$0.52$ and
+contact-topology similarity is approximately $0.40$, whereas 7DKK crystal-copy
+controls score $0.81$--$0.86$ and $0.83$--$0.92$, respectively. In a seven-row
+descriptive exact permutation calculation, pure SSE token order does not
+separate the cross-design and within-design rows ($p=0.886$), while continuous
+shards, contact topology, torsions, TM-like score, and RMSD have complete rank
+separation ($p=1/35$). These rows are not independent biological samples, so
+the calculation is a control diagnostic rather than inferential evidence.
+
+\section{Learning and Quantum-Compatible Interpretation}
+
+Protein language models have demonstrated that large sequence corpora can
+support useful structural and functional representations \cite{rives2021,lin2023}.
+The shard proposal is deliberately complementary: it provides a
+coordinate-derived target alphabet in which a model can learn not only which
+local geometry is likely, but which alternate shard sentences and state
+occupancies remain plausible. The immediate classical questions are whether
+sequence-to-shard prediction improves retrieval, whether state uncertainty is
+calibrated, and whether the resulting local branch regions correspond to
+independent structural evidence.
+
+The shard formalism is a precursor to quantum computing only in a precise,
+limited sense: it transforms variable-size coordinate records into finite,
+sparse, structured vectors and labeled graphs. Such objects can be encoded by
+classical tensors, graph kernels, quantum feature maps, or qubit registers.
+For example, a sparse token register may encode family/subfamily occupancy and
+a bounded local register may encode discretized torsion or contact bins.
+
+No quantum algorithm, error analysis, data-loading model, or speedup has been
+established here. A credible quantum program must next specify an encoding,
+resource count, noise model, and a task for which it improves a classical
+baseline. The representation is useful before that point because it makes the
+physical and mathematical variables explicit.
+
+\section{Testable Program}
+
+The framework yields four concrete tests:
+\begin{enumerate}
+\item Enumerate canonical labeled shard-contact graph isomorphism classes in a
+coordinate-only corpus.
+\item Test whether continuous shard distance separates same-fold controls from
+SSO-matched, topology-different decoys.
+\item Add side-chain geometry as a separate vector channel and determine when
+packing, rather than backbone grammar, explains structural divergence.
+\item Evaluate whether the vector representation improves state retrieval,
+functional annotation, or ensemble comparison beyond coordinate alignment.
+\item Train and externally evaluate sequence-to-shard sentence prediction,
+requiring calibrated state occupancy rather than only top-1 token recovery.
+\end{enumerate}
+
+\section{Conclusion}
+
+The proposed contribution is a formal vocabulary for protein equivalence. It
+does not replace coordinates; it organizes coordinate-derived information into
+explicit quotients, vectors, and graphs. The central falsifiable claim is that
+continuous shard geometry and shard-contact topology capture distinctions that
+secondary-structure order alone cannot. The current atlas supports construction
+and quantification of that representation. Independent benchmarks must decide
+whether it has durable scientific value.
+
+\begin{thebibliography}{9}
+\bibitem{conway2008}
+J. H. Conway, H. Dietrich, and E. A. O'Brien.
+\newblock Counting groups: Gnus, moas, and other exotica.
+\newblock \emph{The Mathematical Intelligencer}, 30(2):6--15, 2008.
+\newblock \url{https://doi.org/10.1007/BF02985731}.
+
+\bibitem{huang2022}
+B. Huang et al.
+\newblock A backbone-centred energy function of neural networks for protein design.
+\newblock \emph{Nature}, 602:523--528, 2022.
+\newblock \url{https://doi.org/10.1038/s41586-021-04383-5}.
+
+\bibitem{oeisA046057}
+N. J. A. Sloane, editor.
+\newblock The On-Line Encyclopedia of Integer Sequences, entry A046057.
+\newblock \url{https://oeis.org/A046057}, accessed 2026-09-02.
+
+\bibitem{rives2021}
+A. Rives et al.
+\newblock Biological structure and function emerge from scaling unsupervised
+learning to 250 million protein sequences.
+\newblock \emph{Proceedings of the National Academy of Sciences},
+118(15):e2016239118, 2021.
+\newblock \url{https://doi.org/10.1073/pnas.2016239118}.
+
+\bibitem{lin2023}
+Z. Lin et al.
+\newblock Evolutionary-scale prediction of atomic-level protein structure with
+a language model.
+\newblock \emph{Science}, 379(6637):1123--1130, 2023.
+\newblock \url{https://doi.org/10.1126/science.ade2574}.
+\end{thebibliography}
+
+\end{document}
