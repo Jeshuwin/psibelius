@@ -1,0 +1,2 @@
+openmm>=8.5
+pdbfixer>=1.12

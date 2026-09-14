@@ -14,6 +14,7 @@ COMMON_IGNORE_DIRS = {
     ".ruff_cache",
     ".git",
     "node_modules",
+    "target",
     "build",
     "dist",
 }
@@ -31,6 +32,7 @@ PSIBELIUS_PACKAGE_DIRS = [
     "ensemble",
     "preprocessing",
     "proteome",
+    "reproducibility",
     "simulation",
 ]
 
@@ -98,7 +100,9 @@ for interactive ensemble visualization.
 
 PROTEUS_README = """# Proteus
 
-Proteus is a minimal protein ensemble browser for Psibelius outputs.
+Proteus is a native-first protein ensemble browser for Psibelius outputs. Its Rust desktop viewer
+uses `egui` for the interface and `wgpu` for depth-tested molecular rendering while keeping every
+representation on the same coordinate source.
 
 It loads:
 
@@ -110,11 +114,53 @@ and renders:
 
 - shard-state metadata
 - assembly-state geometry
-- ribbon/cartoon-style secondary-structure views
+- smooth cartoon ribbons with lit helix, sheet, and loop meshes
+- ball-and-stick and space-filling atoms
+- a coarse 1.4 A-probe solvent-accessible surface and area estimate
 - branch/bridge/fold-switch region overlays
 - PyMOL-compatible overlays
 
-## Python Install
+## Native Desktop Viewer
+
+Install stable Rust, then build from the locked dependency set:
+
+```bash
+cd native
+cargo test --locked
+cargo run --release -- ../data/proteus/prba_examples/SNAP25.prba
+```
+
+Windows with Visual Studio Build Tools can use the same commands in PowerShell. On a Windows
+machine without MSVC, install Scoop GCC and use the included GNU build helper:
+
+```powershell
+scoop install gcc
+cd native
+.\\scripts\\build.ps1 -Gnu -Release
+```
+
+The optional administrator-friendly MSVC setup is documented in
+[docs/windows_build_tools.md](docs/windows_build_tools.md). The build does not install or modify
+Visual Studio automatically.
+
+Native controls include:
+
+- **Open** for PRBA, mmCIF, PDB, and gzipped coordinate files
+- **Fetch** for direct RCSB entry or biological-assembly retrieval
+- **Compare** for CA RMSD or an explicitly labeled TM-score approximation
+- **Generate** for sequence/region setup with Proteus v0, Psibelius, ColabFold, or binder backends
+- mouse rotation, wheel zoom, residue selection, state selection, and representation switching
+
+Proteus v0 currently generates only a local idealized geometry preview. Psibelius, ColabFold, and
+binder choices are external handoffs and are not presented as completed predictions.
+
+See [docs/native_architecture.md](docs/native_architecture.md) for the coordinate contract and
+format behavior. Renderer concepts were adapted from the MIT-licensed Rust-mol-viewer project;
+see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Legacy Python/Web Prototype
+
+### Python Install
 
 ```bash
 python -m venv .venv
@@ -123,7 +169,7 @@ python -m pip install --upgrade pip
 python -m pip install -e .[dev]
 ```
 
-## UI Install
+### UI Install
 
 ```bash
 cd proteus_ui
@@ -131,7 +177,7 @@ npm ci
 npm run test:smoke
 ```
 
-## Run The Viewer
+### Run The Viewer
 
 ```bash
 python proteus_viewer_app.py --port 8765
@@ -253,6 +299,10 @@ npm-debug.log*
 
 # Local validation artifacts
 proteus_ui_*.png
+native/*.png
+
+# Rust
+native/target/
 
 # Keep only curated Proteus fixtures under data/proteus.
 data/*
@@ -309,9 +359,14 @@ def write_text(path: Path, text: str) -> None:
 
 
 def reset_dir(path: Path) -> None:
-    if path.exists():
-        shutil.rmtree(path)
-    path.mkdir(parents=True)
+    path.mkdir(parents=True, exist_ok=True)
+    for item in path.iterdir():
+        if item.name == ".git":
+            continue
+        if item.is_dir():
+            shutil.rmtree(item)
+        else:
+            item.unlink()
 
 
 def stage_psibelius(dst: Path) -> None:
@@ -340,14 +395,21 @@ def stage_psibelius(dst: Path) -> None:
         copy_tree(ROOT / "docs", dst / "docs")
         shutil.rmtree(dst / "docs" / "proteus", ignore_errors=True)
 
-    write_text(dst / "README.md", PSIBELIUS_README)
-    write_text(dst / "pyproject.toml", PSIBELIUS_PYPROJECT)
-    write_text(dst / "requirements.txt", "gemmi>=0.7\nmatplotlib>=3.8\nnumpy>=2.0\n")
-    write_text(dst / "requirements-dev.txt", "pytest>=8\n")
-    write_text(
-        dst / "environment.yml",
-        "name: psibelius\nchannels:\n  - conda-forge\ndependencies:\n  - python=3.11\n  - pip\n  - gemmi>=0.7\n  - matplotlib>=3.8\n  - numpy>=2.0\n  - pytest>=8\n  - pip:\n      - -e .\n",
-    )
+    copy_tree(ROOT / "config", dst / "config")
+    copy_tree(ROOT / "install", dst / "install")
+    copy_file(ROOT / ".github" / "workflows" / "psibelius-ci.yml", dst / ".github" / "workflows" / "ci.yml")
+
+    for name in (
+        "README.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "requirements.txt",
+        "requirements-dev.txt",
+        "requirements-neural.txt",
+        "requirements-openmm.txt",
+        "environment.yml",
+    ):
+        copy_file(ROOT / name, dst / name)
     write_text(dst / ".gitignore", PSIBELIUS_GITIGNORE)
     write_text(dst / ".gitattributes", GITATTRIBUTES)
 
@@ -359,6 +421,8 @@ def stage_proteus(dst: Path) -> None:
     write_text(package_root / "__init__.py", '"""Proteus PRBA viewer namespace."""\n')
     copy_tree(ROOT / "protein_ensemble" / "proteus", package_root / "proteus")
     copy_tree(ROOT / "proteus_ui", dst / "proteus_ui")
+    copy_tree(ROOT / "native", dst / "native")
+    copy_tree(ROOT / ".github", dst / ".github")
     copy_file(ROOT / "proteus_viewer_app.py", dst / "proteus_viewer_app.py")
 
     scripts_dst = dst / "scripts"
@@ -369,6 +433,9 @@ def stage_proteus(dst: Path) -> None:
     tests_dst = dst / "tests"
     copy_file(ROOT / "tests" / "test_proteus.py", tests_dst / "test_proteus.py")
     copy_tree(ROOT / "docs" / "proteus", dst / "docs" / "proteus")
+    copy_file(ROOT / "docs" / "proteus" / "native_architecture.md", dst / "docs" / "native_architecture.md")
+    copy_file(ROOT / "docs" / "proteus" / "windows_build_tools.md", dst / "docs" / "windows_build_tools.md")
+    copy_file(ROOT / "docs" / "proteus" / "THIRD_PARTY_NOTICES.md", dst / "THIRD_PARTY_NOTICES.md")
     copy_tree(ROOT / "data" / "proteus" / "prba_examples", dst / "data" / "proteus" / "prba_examples")
     copy_tree(ROOT / "data" / "proteus" / "physical_shard_assembly", dst / "data" / "proteus" / "physical_shard_assembly")
     copy_tree(ROOT / "data" / "proteus" / "secondary_structure_switching", dst / "data" / "proteus" / "secondary_structure_switching")

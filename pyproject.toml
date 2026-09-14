@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "psibelius"
-version = "0.1.0"
+version = "0.2.0"
 description = "Geometry-first protein ensemble generation research toolkit."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,10 +15,22 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
-neural = ["torch>=2.0"]
-openmm = ["openmm>=8.0", "pdbfixer>=1.12"]
-cf-random = ["biopython>=1.83"]
+dev = [
+  "pytest>=8",
+]
+neural = [
+  "torch>=2.0",
+]
+openmm = [
+  "openmm>=8.0",
+  "pdbfixer>=1.12",
+]
+cf-random = [
+  "biopython>=1.83",
+]
+
+[project.scripts]
+psibelius-assets = "protein_ensemble.reproducibility.assets:main"
 
 [tool.setuptools.packages.find]
 include = ["protein_ensemble*"]

@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "release": "0.2.0",
+  "profiles": {
+    "runtime": ["runtime_atlas", "runtime_models"],
+    "training-baseline": ["pisces_2026_05_28"],
+    "msa": ["uniref90_current"],
+    "all-frozen": ["runtime_atlas", "runtime_models", "pisces_2026_05_28"]
+  },
+  "artifacts": {
+    "runtime_atlas": {
+      "version": "0.2.0",
+      "url": "https://github.com/Jeshuwin/psibelius/releases/download/v0.2.0/psibelius-atlas-v0.2.0.tar.gz",
+      "filename": "psibelius-atlas-v0.2.0.tar.gz",
+      "sha256": "b2eec7b71c662c22799d0255413ec7aaef958cd2cc7133669bbc78c174d5ba68",
+      "size_gib": 0.033,
+      "archive": "tar.gz",
+      "destination": ".",
+      "expected_paths": [
+        "data/psibelius_geometry_shards/geometry_shards.csv",
+        "data/psibelius_generator_compression/generator_taxonomy.csv",
+        "data/psibelius_shard_grammar/shard_transformer_model.json",
+        "data/psibelius_fold_switch_generator_atlas/fold_switch_generator_manifest.csv"
+      ]
+    },
+    "runtime_models": {
+      "version": "0.2.0",
+      "url": "https://github.com/Jeshuwin/psibelius/releases/download/v0.2.0/psibelius-models-v0.2.0.tar.gz",
+      "filename": "psibelius-models-v0.2.0.tar.gz",
+      "sha256": "7b4d7c37215d4cb36b1955a86b9320eb925ed692595e63368edc3bb175ac60e8",
+      "size_gib": 0.055,
+      "archive": "tar.gz",
+      "destination": ".",
+      "expected_paths": [
+        "data/peg_training_pipeline/models/curriculum_basin_ranker_model.json",
+        "data/peg_sequence_shard_state_predictor_residue_exact/sequence_shard_state_model.pt",
+        "data/peg_shard_transition_specialist/neural_transition_specialist.pt"
+      ]
+    },
+    "pisces_2026_05_28": {
+      "version": "2026-05-28-pc25-res2.0-noBrks-noDsdr",
+      "url": "https://github.com/Jeshuwin/psibelius/releases/download/v0.2.0/psibelius-pisces-v0.2.0.tar.gz",
+      "filename": "psibelius-pisces-v0.2.0.tar.gz",
+      "sha256": "329e38a96e78887bbc6449f8ef81f4a869a184ab4b3136af6b59df9994985705",
+      "size_gib": 0.001,
+      "archive": "tar.gz",
+      "destination": ".",
+      "expected_paths": [
+        "pisces/cullpdb_pc25.0_res0.0-2.0_noBrks_noDsdr_len40-1000_R0.25_Xray_d2026_05_28_chains3121.fasta"
+      ]
+    },
+    "uniref90_current": {
+      "version": "current-release-unfrozen",
+      "url": "https://ftp.uniprot.org/pub/databases/uniprot/current_release/uniref/uniref90/uniref90.fasta.gz",
+      "filename": "uniref90.fasta.gz",
+      "sha256": "",
+      "size_gib": 30.0,
+      "archive": "file",
+      "destination": "data/databases/uniref90/uniref90.fasta.gz",
+      "expected_paths": ["data/databases/uniref90/uniref90.fasta.gz"],
+      "reproducibility_note": "This URL tracks the current UniProt release. The install receipt freezes the bytes actually downloaded."
+    }
+  },
+  "tools": {
+    "colabfold": {
+      "version": "1.6.3",
+      "source": "https://github.com/sokrypton/ColabFold/releases/tag/v1.6.3",
+      "environment": "separate"
+    },
+    "foldseek": {
+      "version": "10-941cd33",
+      "source": "https://github.com/steineggerlab/foldseek/releases/tag/10-941cd33"
+    },
+    "hmmer": {
+      "version": "3.4",
+      "source": "http://hmmer.org/"
+    }
+  }
+}

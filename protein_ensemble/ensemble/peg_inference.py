@@ -27,6 +27,11 @@ from protein_ensemble.ensemble.physics_refinement import (
     load_npz_structure,
     refine_sampler_outputs,
 )
+from protein_ensemble.ensemble.latent_torsion_ensemble import (
+    DEFAULT_MODEL_PATH as DEFAULT_LATENT_TORSION_MODEL,
+    context_vector_from_preset,
+    sample_latent_torsion_ensemble,
+)
 from protein_ensemble.ensemble.torsion_path_sampler import (
     ca_rmsd,
     contact_similarity,
@@ -601,6 +606,88 @@ def build_heuristic_sampler_dir(
     return sampler_dir
 
 
+def build_learned_latent_sampler_dir(
+    *,
+    sequence: str,
+    query_id: str,
+    preset: ContextPreset,
+    out_dir: Path,
+    candidate_count: int,
+    model_path: Path,
+    device: str = "auto",
+) -> Path:
+    """Materialize sampled learned torsion paths in the existing sampler contract."""
+
+    sampler_dir = out_dir / "raw_sampler"
+    state_pair = f"{query_id}_{preset.preset_id}_learned_latent_ensemble"
+    structure_dir = sampler_dir / "ensemble_structures" / query_id / safe_id(state_pair)
+    structure_dir.mkdir(parents=True, exist_ok=True)
+    samples = sample_latent_torsion_ensemble(
+        model_path=model_path,
+        sequence=sequence,
+        context=context_vector_from_preset(preset, sequence),
+        num_candidates=max(candidate_count, 1),
+        device=device,
+    )
+    rows: list[dict[str, object]] = []
+    validations: list[dict[str, object]] = []
+    for sample in samples:
+        rank = int(sample["rank"])
+        basin_id = str(sample["latent_basin_id"])
+        torsions = np.asarray(sample["torsion_angles"], dtype=np.float32)
+        mask = np.asarray(sample["torsion_mask"], dtype=bool)
+        coords = reconstruct_backbone_from_torsions(torsions)
+        validation = validate_geometry(sequence, coords, torsions)
+        ensemble_id = f"{query_id}__{safe_id(state_pair)}__{basin_id}__sample_{rank:02d}"
+        pdb_path = structure_dir / f"sample_{rank:02d}_{basin_id}.pdb"
+        npz_path = structure_dir / f"sample_{rank:02d}_{basin_id}.npz"
+        write_pdb(sequence, coords, pdb_path, model_name=ensemble_id)
+        write_npz_record(
+            sequence,
+            coords,
+            torsions,
+            mask,
+            npz_path,
+            {
+                "front_door_query_id": query_id,
+                "context_imprint": preset.to_imprint(),
+                "latent_basin_id": basin_id,
+                "latent_probability": sample["latent_probability"],
+                "uncertainty": sample["uncertainty"],
+                "generator": "peg_1_0_learned_latent_torsion",
+            },
+        )
+        rows.append(
+            {
+                "ensemble_id": ensemble_id,
+                "protein": query_id,
+                "chunk_id": query_id,
+                "accession": "",
+                "input_sequence": sequence,
+                "context_imprint": preset.preset_id,
+                "state_pair": state_pair,
+                "ensemble_rank": rank,
+                "basin_id": basin_id,
+                "basin_role": "learned_latent_basin",
+                "occupancy_estimate": sample["latent_probability"],
+                "latent_probability": sample["latent_probability"],
+                "uncertainty": sample["uncertainty"],
+                "diversity_score": 1.0 - float(sample["latent_probability"]),
+                "context_plausibility": 0.5,
+                "physical_plausibility": 0.5,
+                "candidate_backbone_status": "learned_latent_torsion_distribution",
+                "torsion_source": "peg_1_0_learned_latent_torsion",
+                "reconstruction_mode": "ideal_internal_coordinates",
+                "pdb_path": str(pdb_path),
+                "geometry_npz": str(npz_path),
+            }
+        )
+        validations.append({"ensemble_id": ensemble_id, "protein": query_id, "chunk_id": query_id, "state_pair": state_pair, "basin_id": basin_id, **validation})
+    write_csv(sampler_dir / "generated_structures.csv", rows)
+    write_csv(sampler_dir / "geometry_validation.csv", validations)
+    return sampler_dir
+
+
 def rank_and_export(
     *,
     rows: list[dict[str, object]],
@@ -657,6 +744,9 @@ def run_peg_inference(
     occupancy_model_path: Path = DEFAULT_OCCUPANCY_MODEL,
     occupancy_mode: str = "auto",
     max_plot_groups: int = 8,
+    generator_mode: str = "auto",
+    latent_torsion_model_path: Path = DEFAULT_LATENT_TORSION_MODEL,
+    latent_device: str = "auto",
 ) -> dict[str, object]:
     sequence = clean_sequence(sequence)
     if not sequence:
@@ -667,19 +757,44 @@ def run_peg_inference(
     chunk_plan = infer_chunk_plan(sequence, query_id)
     write_csv(out_dir / "chunk_plan.csv", chunk_plan)
 
+    if generator_mode not in {"auto", "latent", "template", "reference"}:
+        raise ValueError("generator_mode must be one of: auto, latent, template, reference")
     mode = "known_case_match"
     accepted_rows: list[dict[str, object]] = []
     acceptance_rows: list[dict[str, object]] = []
     if force_heuristic:
         fallback_mode = "heuristic"
+        generator_mode = "template"
     if fallback_mode not in {"auto", "heuristic", "learned"}:
         raise ValueError("fallback_mode must be one of: auto, heuristic, learned")
-    if not force_heuristic:
+    use_latent = generator_mode == "latent" or (generator_mode == "auto" and latent_torsion_model_path.exists())
+    if use_latent and not latent_torsion_model_path.exists():
+        raise FileNotFoundError(
+            f"Requested learned PEG 1.0 generator but no checkpoint exists at {latent_torsion_model_path}. "
+            "Build the coordinate corpus and run scripts/train_latent_torsion_ensemble.py --train first."
+        )
+    if not force_heuristic and not use_latent and generator_mode != "template":
         accepted_rows = [dict(row) for row in load_known_accepted_rows(known_accepted_tables, sequence)]
         acceptance_rows = [dict(row) for row in load_known_acceptance_rows([dict(row) for row in accepted_rows])]
 
     fallback_metadata: dict[str, object] = {}
-    if not accepted_rows:
+    if use_latent:
+        mode = "front_door_learned_latent_torsion"
+        sampler_dir = build_learned_latent_sampler_dir(
+            sequence=sequence,
+            query_id=query_id,
+            preset=context_preset,
+            out_dir=out_dir,
+            candidate_count=max(num_candidates + 2, 5),
+            model_path=latent_torsion_model_path,
+            device=latent_device,
+        )
+        refinement_dir = out_dir / "physics_refinement"
+        refine_sampler_outputs(sampler_dir=sampler_dir, out_dir=refinement_dir, max_plot_groups=max_plot_groups)
+        accepted_rows = [dict(row) for row in read_csv(refinement_dir / "accepted_ensemble.csv")]
+        acceptance_rows = [dict(row) for row in read_csv(refinement_dir / "ensemble_acceptance.csv")]
+        write_csv(out_dir / "basin_candidates.csv", [dict(row) for row in read_csv(sampler_dir / "generated_structures.csv")])
+    elif not accepted_rows:
         raw_candidate_count = max(num_candidates + 2, 5)
         basin_rows, fallback_metadata = choose_fallback_basin_rows(
             sequence=sequence,
@@ -739,6 +854,9 @@ def run_peg_inference(
         "acceptance_row_count": len(acceptance_rows),
         "refinement_strictness": refinement_strictness,
         "fallback_mode_requested": fallback_mode,
+        "generator_mode_requested": generator_mode,
+        "latent_torsion_model_path": str(latent_torsion_model_path),
+        "latent_torsion_model_available": latent_torsion_model_path.exists(),
         "fallback_metadata": fallback_metadata,
         "occupancy_report_enabled": report_occupancy,
         "occupancy_report": occupancy_metadata,
@@ -763,6 +881,9 @@ def run_context_demo(
     occupancy_contexts: tuple[str, ...] = DEFAULT_OCCUPANCY_CONTEXTS,
     occupancy_model_path: Path = DEFAULT_OCCUPANCY_MODEL,
     occupancy_mode: str = "auto",
+    generator_mode: str = "auto",
+    latent_torsion_model_path: Path = DEFAULT_LATENT_TORSION_MODEL,
+    latent_device: str = "auto",
 ) -> dict[str, object]:
     out_dir.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, object]] = []
@@ -782,6 +903,9 @@ def run_context_demo(
             occupancy_contexts=occupancy_contexts,
             occupancy_model_path=occupancy_model_path,
             occupancy_mode=occupancy_mode,
+            generator_mode=generator_mode,
+            latent_torsion_model_path=latent_torsion_model_path,
+            latent_device=latent_device,
         )
         ranked = read_csv(context_dir / "ranked_ensemble.csv")
         top = ranked[0] if ranked else {}
@@ -826,6 +950,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--partner-chain-assumption", type=str, default=None)
     parser.add_argument("--membrane-assumption", type=str, default=None)
     parser.add_argument("--fallback-mode", choices=("auto", "heuristic", "learned"), default="auto")
+    parser.add_argument("--generator-mode", choices=("auto", "latent", "template", "reference"), default="auto")
+    parser.add_argument("--latent-torsion-model", type=Path, default=DEFAULT_LATENT_TORSION_MODEL)
+    parser.add_argument("--latent-device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--basin-selector-model", type=Path, default=DEFAULT_MODEL_PATH)
     parser.add_argument("--learned-confidence-threshold", type=float, default=DEFAULT_LEARNED_CONFIDENCE_THRESHOLD)
     parser.add_argument("--report-occupancy", action="store_true")
@@ -875,6 +1002,9 @@ def main(argv: list[str] | None = None) -> int:
             occupancy_contexts=parse_context_ids(args.occupancy_contexts),
             occupancy_model_path=args.occupancy_model,
             occupancy_mode=args.occupancy_mode,
+            generator_mode=args.generator_mode,
+            latent_torsion_model_path=args.latent_torsion_model,
+            latent_device=args.latent_device,
         )
         print(f"Done: {metadata['context_count']} context demo runs. Output: {args.out_dir}")
         return 0
@@ -894,6 +1024,9 @@ def main(argv: list[str] | None = None) -> int:
         occupancy_contexts=parse_context_ids(args.occupancy_contexts),
         occupancy_model_path=args.occupancy_model,
         occupancy_mode=args.occupancy_mode,
+        generator_mode=args.generator_mode,
+        latent_torsion_model_path=args.latent_torsion_model,
+        latent_device=args.latent_device,
         max_plot_groups=args.max_plot_groups,
     )
     print(
