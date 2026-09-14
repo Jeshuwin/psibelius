@@ -12,3 +12,5 @@
   the exact PISCES training snapshot.
 - Added an artifact manager, environment doctor, clean-install smoke suite, and
   Windows/Linux/macOS CI.
+- Locked CF-random, ACE, CAAT, GREMLIN-JAX, and extant fold-switch benchmark
+  source revisions for optional research-tool reproduction.

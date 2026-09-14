@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "resolved_at": "2026-09-14",
+  "sources": {
+    "cf-random": {
+      "url": "https://github.com/ncbi/CF-random_software.git",
+      "commit": "eba07cda0dcf933b9c723606397e6e6814b09fcb",
+      "destination": "external/CF-random_software",
+      "license": "NOASSERTION"
+    },
+    "ace": {
+      "url": "https://github.com/ncbi/dual_fold_coevolution.git",
+      "commit": "f68219665da4a5b471f8a7fdb696a8bea65df08e",
+      "destination": "external/dual_fold_coevolution",
+      "license": "NOASSERTION"
+    },
+    "caat": {
+      "url": "https://github.com/prameshsharma25/CAAT.git",
+      "commit": "3973daa55e920c45e4acd85ac15741012a19899a",
+      "destination": "external/CAAT",
+      "license": "MIT"
+    },
+    "gremlin-jax": {
+      "url": "https://github.com/JWSch4fer/GREMLIN_JAX.git",
+      "commit": "ac7a6f1fda6a3ce6a015d5e525b0bcbf66bc6e48",
+      "destination": "external/GREMLIN_JAX",
+      "license": "NOASSERTION"
+    },
+    "extant-fold-switchers": {
+      "url": "https://github.com/porterll/extant_fold_switchers.git",
+      "commit": "02bf19214e0cb3047f15c514000da110a5cede4f",
+      "destination": "external/extant_fold_switchers",
+      "license": "NOASSERTION"
+    }
+  }
+}

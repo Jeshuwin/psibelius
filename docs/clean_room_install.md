@@ -136,6 +136,21 @@ The current-release UniRef URL is mutable. Its exact downloaded SHA-256 is saved
 in the receipt. For publication-grade reruns, retain that file and receipt rather
 than redownloading `current_release` later.
 
+## Auxiliary Research Repositories
+
+CF-random, ACE, CAAT, GREMLIN-JAX, and the extant fold-switch benchmark are
+optional. Install their source trees at the exact audited commits with:
+
+```bash
+python scripts/install_external_sources.py
+python scripts/install_external_sources.py --status
+```
+
+Use `--name cf-random` or another lockfile name to install only one repository.
+The lockfile records upstream license metadata as reported by GitHub. A value of
+`NOASSERTION` means downstream users must inspect that repository's terms before
+redistributing it; Psibelius does not vendor those sources.
+
 ## Fresh-Machine Acceptance Test
 
 The install is accepted when all three commands pass:
